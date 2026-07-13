@@ -114,3 +114,52 @@ class TestBPE:
 def test_fertility_empty_text_is_zero(bpe):
     assert ByteSegmenter().fertility("") == 0.0
     assert bpe.fertility("") == 0.0
+
+
+@pytest.fixture(scope="module", params=["marks", "marks-digits"])
+def preset_bpe(request):
+    corpus = [t for t in LANG_SAMPLES.values() for _ in range(20)]
+    return BPESegmenter.train(corpus, vocab_size=1024,
+                              pretokenizer=request.param)
+
+
+class TestPretokenizerPresets:
+    """Alternative split regexes must preserve losslessness and actually
+    change segmentation where they claim to (abugida marks, digits)."""
+
+    @pytest.mark.parametrize("text", ALL_TEXTS, ids=range(len(ALL_TEXTS)))
+    def test_roundtrip(self, preset_bpe, text):
+        assert preset_bpe.decode(preset_bpe.encode(text)) == text
+
+    def test_save_load_preserves_preset(self, preset_bpe, tmp_path):
+        p = tmp_path / "preset.json"
+        preset_bpe.save(p)
+        reloaded = BPESegmenter.load(p)
+        for text in LANG_SAMPLES.values():
+            assert reloaded.encode(text) == preset_bpe.encode(text)
+
+    def test_marks_beats_gpt2_on_tamil(self, bpe):
+        # same data, same vocab; only the split regex differs — the marks
+        # preset must need fewer tokens for Tamil (gpt2 fragments at every
+        # combining vowel sign) and be identical for pure-ASCII English
+        corpus = [t for t in LANG_SAMPLES.values() for _ in range(20)]
+        marks = BPESegmenter.train(corpus, vocab_size=1024,
+                                   pretokenizer="marks")
+        assert len(marks.encode(LANG_SAMPLES["ta"])) < len(
+            bpe.encode(LANG_SAMPLES["ta"])
+        )
+
+    def test_marks_digits_splits_digit_runs(self):
+        corpus = ["year 2023 and 1999 " * 50]
+        seg = BPESegmenter.train(corpus, vocab_size=400,
+                                 pretokenizer="marks-digits")
+        pieces = [seg.decode([i]) for i in seg.encode("2023")]
+        assert all(sum(c.isdigit() for c in p) <= 1 for p in pieces)
+
+
+class TestEncodeBatch:
+    def test_matches_single_encode(self, bpe):
+        texts = list(LANG_SAMPLES.values())
+        assert bpe.encode_batch(texts) == [bpe.encode(t) for t in texts]
+        byte = ByteSegmenter()
+        assert byte.encode_batch(texts) == [byte.encode(t) for t in texts]

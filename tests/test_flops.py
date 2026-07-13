@@ -6,6 +6,7 @@ import pytest
 
 from training.flops import (
     ModelDims,
+    padded_vocab,
     param_counts,
     position_budget,
     step_budget,
@@ -107,3 +108,20 @@ class TestBudgets:
         # D = 20 * 84,934,656; FLOPs/pos = 887,095,296 (see flops.py docstring)
         expected = 20 * 84_934_656 * 887_095_296
         assert suggest_budget(GRID[0], 2048) == pytest.approx(expected)
+
+
+class TestPaddedVocab:
+    def test_rounds_up_to_multiple(self):
+        assert padded_vocab(259) == 384
+        assert padded_vocab(32768) == 32768
+        assert padded_vocab(262144) == 262144
+        assert padded_vocab(1) == 128
+
+    def test_from_config_pads_byte_arm(self):
+        cfg = {
+            "model": {"d_model": 768, "n_layers": 12, "n_heads": 12,
+                      "d_ff": 2048},
+            "segmenter": {"vocab_size": 259},
+            "pad_vocab_to": 128,
+        }
+        assert ModelDims.from_config(cfg).vocab_size == 384

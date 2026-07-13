@@ -40,6 +40,11 @@ class Segmenter(ABC):
     def encode(self, text: str) -> list[int]:
         """Encode text into content ids (no BOS/EOS)."""
 
+    def encode_batch(self, texts: list[str]) -> list[list[int]]:
+        """Batch encode. Subclasses override where the backend can
+        parallelize (HF tokenizers releases the GIL across a batch)."""
+        return [self.encode(t) for t in texts]
+
     @abstractmethod
     def decode(self, ids: list[int]) -> str:
         """Invert encode(). Special ids (PAD/BOS/EOS) are skipped."""

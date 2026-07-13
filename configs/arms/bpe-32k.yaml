@@ -5,3 +5,6 @@ segmenter:
   type: bpe
   vocab_size: 32768
   path: artifacts/segmenters/bpe-32k.json
+  # "gpt2" = standard practice (fragments abugida scripts at combining
+  # marks); alternatives: "marks", "marks-digits" — see segmenters/bpe.py
+  pretokenizer: gpt2

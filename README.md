@@ -19,7 +19,11 @@ reporting **quality-per-FLOP per language**.
 - **Matching:** all arms at a rung burn the same **total training FLOPs**
   (never matched token counts — byte arms see more positions per document).
 - **Data:** same **byte count** per language in the training mix
-  (`data.bytes_per_language` in `configs/base.yaml`).
+  (`data.bytes_per_language` in `configs/base.yaml`). NFC normalization and
+  whitespace-artifact collapsing happen at corpus-write time in
+  [data/download.py](data/download.py) — never inside segmenters, whose
+  lossless-roundtrip contract forbids it. BPB denominators are bytes of the
+  normalized corpus, identical treatment for every language and arm.
 - **Metric:** bits-per-byte (BPB) per language per arm per scale — never
   per-token perplexity, which is incomparable across schemes. Plus Belebele
   accuracy, all normalized to training FLOPs. Fertility (units/byte) is
@@ -38,7 +42,9 @@ train_exact(s) = 6·N_matmul + 12·n_layers·s·d          (fwd + 2× bwd; full-
 
 The standard `6N` approximation equals `train_exact` minus the
 attention-score term (an exact identity, asserted in tests). All budgets use
-`train_exact` with each arm's own seq_len and vocab.
+`train_exact` with each arm's own seq_len and vocab. `V` is the **padded**
+vocab (rounded up to `pad_vocab_to`, default 128 — the rows the model
+actually multiplies); fertility and BPB always use the true vocab.
 
 Rung budgets (stored explicitly in `configs/scales/*.yaml`):
 
@@ -59,6 +65,19 @@ Python string (emoji, combining marks, mixed script — enforced in
 [tests/test_segmenters.py](tests/test_segmenters.py)). BPE arms are
 byte-level (full 256-byte initial alphabet, no normalizer) so losslessness
 holds regardless of training data.
+
+### Pre-tokenizer caveat (measured, load-bearing)
+
+The standard GPT-2 split regex matches words with `\p{L}+`, which **excludes
+combining marks** — abugida scripts are fragmented at every vowel sign
+*before* BPE runs, so no vocab size can give Tamil whole-syllable tokens.
+Measured on the byte-balanced sample: Tamil gets 2.1% of a 32k vocab and
+fertility 0.276 under `gpt2`, vs **0.106** under the mark-aware `marks`
+preset (other languages within ~1%). The `pretokenizer:` field in the bpe
+arm configs selects the preset (`gpt2` | `marks` | `marks-digits`, see
+[segmenters/bpe.py](segmenters/bpe.py)); the reference arms keep `gpt2`
+because the study measures the tax of standard practice. Any change here
+redefines the arm and must be recorded in the run configs.
 
 ## Configs
 

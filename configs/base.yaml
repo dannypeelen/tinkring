@@ -16,6 +16,10 @@ data:
 # global batch in sequence positions (tokens/bytes/patches) per optimizer step
 batch_positions: 524288      # 2^19
 
+# embedding/lm_head rows padded up to this multiple (tensor-core efficiency);
+# FLOP accounting uses the padded vocab, fertility/BPB use the true one
+pad_vocab_to: 128
+
 optimizer:
   name: adamw
   lr: 3.0e-4

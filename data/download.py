@@ -6,6 +6,12 @@ counts are not). Documents are streamed until the budget is reached; the
 last document is trimmed at a character boundary and the file padded with
 newlines so every {lang}.txt is byte-for-byte the same size.
 
+Normalization happens HERE, at corpus-write time — never inside segmenters,
+whose decode(encode(s)) == s contract forbids it. Every document is NFC
+normalized and has formatting-artifact whitespace collapsed before it counts
+against the byte budget. Applied identically for every language and arm, so
+BPB denominators (bytes of the normalized corpus) stay comparable.
+
     python -m data.download --out-dir corpora/sample --bytes-per-language 3000000
     python -m data.download --smoke-test          # 1 MB/lang into corpora/smoke
 """
@@ -14,6 +20,8 @@ from __future__ import annotations
 
 import argparse
 import gc
+import re
+import unicodedata
 from pathlib import Path
 
 # preset -> lang -> (hf dataset, hf config). `wikipedia` is ungated and fast
@@ -37,6 +45,19 @@ SOURCE_PRESETS: dict[str, dict[str, tuple[str, str]]] = {
 
 DOC_SEPARATOR = "\n\n"
 
+_HSPACE_RUN = re.compile(r"[^\S\n]+")     # runs of spaces/tabs, not newlines
+_BLANK_RUN = re.compile(r"\n{3,}")        # 3+ newlines -> paragraph break
+
+
+def normalize_text(text: str) -> str:
+    """NFC + collapse whitespace formatting artifacts (single pass, order
+    matters: NFC first so mark sequences compose before anything counts
+    bytes)."""
+    text = unicodedata.normalize("NFC", text)
+    text = _HSPACE_RUN.sub(" ", text)
+    text = _BLANK_RUN.sub("\n\n", text)
+    return text.strip()
+
 
 def _trim_to_bytes(text: str, n_bytes: int) -> str:
     """Longest prefix of `text` whose UTF-8 encoding is <= n_bytes."""
@@ -56,7 +77,7 @@ def download_language(
     written = 0
     with out_path.open("w", encoding="utf-8") as fh:
         for doc in ds:
-            text = doc["text"].strip()
+            text = normalize_text(doc["text"])
             if not text:
                 continue
             chunk = text + DOC_SEPARATOR

@@ -15,7 +15,9 @@ Parameter counts per layer:
     mlp:        3 * d_model * d_ff             (gate, up, down)
     norms:      2 * d_model                    (excluded from matmul FLOPs)
 Plus: input embedding V*d (a lookup — no matmul FLOPs), final norm d,
-lm_head V*d (a real matmul; counted even if weights were tied).
+lm_head V*d (a real matmul; counted even if weights were tied). V here is
+the PADDED vocab (multiple of `pad_vocab_to`, default 128) — the rows the
+trained model actually multiplies; only the byte arm changes (259 -> 384).
 
 Exact per-position training FLOPs, sequence length s:
     N_matmul       = n_layers * (4 d^2 + 3 d d_ff) + V d        # lm_head incl.
@@ -54,6 +56,13 @@ import argparse
 from dataclasses import dataclass
 
 
+def padded_vocab(vocab_size: int, multiple: int = 128) -> int:
+    """Embedding/lm_head rows the model actually allocates: padded up to a
+    multiple of 128 for tensor-core-friendly matmuls. FLOP accounting uses
+    THIS (the padded matmul is what runs), fertility/BPB use the true vocab."""
+    return -(-vocab_size // multiple) * multiple
+
+
 @dataclass(frozen=True)
 class ModelDims:
     d_model: int
@@ -70,7 +79,9 @@ class ModelDims:
             n_layers=m["n_layers"],
             n_heads=m["n_heads"],
             d_ff=m["d_ff"],
-            vocab_size=cfg["segmenter"]["vocab_size"],
+            vocab_size=padded_vocab(
+                cfg["segmenter"]["vocab_size"], cfg.get("pad_vocab_to", 128)
+            ),
         )
 
 
@@ -192,8 +203,6 @@ def _grid_table(configs_dir: str) -> str:
 
 def _suggest_budgets(configs_dir: str) -> str:
     from pathlib import Path
-
-    import yaml
 
     from training.config import load_yaml
 
