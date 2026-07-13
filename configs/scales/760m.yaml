@@ -1,0 +1,9 @@
+# ~760M-class rung (see 125m.yaml for conventions). head_dim = 128.
+scale: 760m
+model:
+  d_model: 1536
+  n_layers: 24
+  n_heads: 12
+  d_ff: 4096
+
+flop_budget: 7.1818e+19

@@ -1,0 +1,9 @@
+# ~350M-class rung (see 125m.yaml for conventions).
+scale: 350m
+model:
+  d_model: 1024
+  n_layers: 24
+  n_heads: 16
+  d_ff: 2816
+
+flop_budget: 1.6370e+19

@@ -1,0 +1,7 @@
+# Raw UTF-8 bytes, no merges. Longer sequences: 4096 bytes ~ 2048 BPE tokens
+# of English (fewer for high-fertility scripts — that is the point).
+arm: byte
+seq_len: 4096
+segmenter:
+  type: byte
+  vocab_size: 259

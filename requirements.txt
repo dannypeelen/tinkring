@@ -1,0 +1,9 @@
+# Verified working set (Python 3.12, venv created with --system-site-packages
+# so the system CUDA torch build is reused; see README "Setup").
+torch==2.6.0
+tokenizers==0.21.0
+datasets==3.3.2
+numpy>=2,<2.3
+scipy>=1.14
+PyYAML>=6.0
+pytest>=8.0

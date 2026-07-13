@@ -1,0 +1,7 @@
+# Reference arm: standard 32k byte-level BPE trained on the multilingual mix.
+arm: bpe-32k
+seq_len: 2048
+segmenter:
+  type: bpe
+  vocab_size: 32768
+  path: artifacts/segmenters/bpe-32k.json

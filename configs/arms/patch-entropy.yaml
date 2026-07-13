@@ -1,0 +1,12 @@
+# Entropy-based byte patching (BLT-style). Built LAST (build-order step 6);
+# training/eval code raises NotImplementedError for type: patch until then.
+# FLOP accounting for this arm must additionally charge the entropy model's
+# scoring FLOPs — finalized when the arm lands.
+arm: patch-entropy
+seq_len: 4096          # bytes per sequence before patching
+segmenter:
+  type: patch
+  vocab_size: 259      # byte-level input vocab
+  entropy_model: artifacts/segmenters/entropy-lm.pt
+  entropy_threshold: 1.35
+  max_patch_bytes: 16

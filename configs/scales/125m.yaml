@@ -1,0 +1,14 @@
+# ~125M-class rung. Dims are backbone-only; total params vary by arm because
+# embedding/lm_head size depends on the segmenter vocab.
+scale: 125m
+model:
+  d_model: 768
+  n_layers: 12
+  n_heads: 12
+  d_ff: 2048        # SwiGLU, ~8/3 * d_model
+
+# Rung FLOP budget, shared by all four arms at this scale.
+# Formula (training/flops.py): D_ref = 20 * backbone_params;
+# budget = D_ref * train_flops_per_position_exact(bpe-32k arm, seq 2048).
+# Regenerate with: python -m training.flops --suggest-budgets
+flop_budget: 1.5069e+18

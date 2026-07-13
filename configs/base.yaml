@@ -1,0 +1,29 @@
+# Shared defaults for every run. Overridden by scales/*.yaml, arms/*.yaml,
+# then the run file itself (see training/config.py for merge order).
+
+seed: 1234
+precision: bf16
+
+data:
+  languages: [en, de, tr, fi, ta, zh]
+  # matched monolingual corpora: SAME BYTE COUNT per language (token counts
+  # are scheme-dependent, byte counts are not)
+  bytes_per_language: 2_000_000_000
+  corpus_dir: corpora/train
+  source_preset: wikipedia   # see data/download.py SOURCE_PRESETS; switch to
+                             # fineweb2 for the full study
+
+# global batch in sequence positions (tokens/bytes/patches) per optimizer step
+batch_positions: 524288      # 2^19
+
+optimizer:
+  name: adamw
+  lr: 3.0e-4
+  betas: [0.9, 0.95]
+  weight_decay: 0.1
+  warmup_frac: 0.01
+  schedule: cosine
+
+wandb:
+  enabled: false
+  project: tokentax
