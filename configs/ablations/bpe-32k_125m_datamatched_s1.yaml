@@ -1,0 +1,13 @@
+# Ablation (125M only): stop by UNIQUE TRAINING BYTES, not FLOPs. All
+# *_datamatched arms see the same data_matched_bytes, so arm differences
+# are the tokenization tax with data held constant (the study's
+# secondary question). flop_budget is inherited but ignored here.
+include:
+  - base.yaml
+  - scales/125m.yaml
+  - arms/bpe-32k.yaml
+seed: 1
+run_name: bpe-32k_125m_datamatched_s1
+ablation: data_matched
+stop_criterion: unique_bytes
+data_matched_bytes: 6_000_000_000

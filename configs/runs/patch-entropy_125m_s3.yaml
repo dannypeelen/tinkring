@@ -1,0 +1,6 @@
+include:
+  - base.yaml
+  - scales/125m.yaml
+  - arms/patch-entropy.yaml
+seed: 3
+run_name: patch-entropy_125m_s3

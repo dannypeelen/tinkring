@@ -46,7 +46,7 @@ so runs are fully determined by their config; `--suggest-budgets` prints the
 numbers that were pasted there.
 
 CLI:
-    python -m training.flops --grid            # 3x4 run-grid budget table
+    python -m training.flops --grid            # per-run budget table (all arms)
     python -m training.flops --suggest-budgets # per-rung budgets for configs
 """
 

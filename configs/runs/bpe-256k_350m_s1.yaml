@@ -2,4 +2,5 @@ include:
   - base.yaml
   - scales/350m.yaml
   - arms/bpe-256k.yaml
-run_name: bpe-256k_350m
+seed: 1
+run_name: bpe-256k_350m_s1

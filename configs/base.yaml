@@ -13,6 +13,23 @@ data:
   source_preset: wikipedia   # see data/download.py SOURCE_PRESETS; switch to
                              # fineweb2 for the full study
 
+  # Same UTF-8 byte count is NOT the same content across scripts: Tamil UTF-8
+  # runs ~2-3x English bytes for parallel text, so a raw-byte-matched mix
+  # under-feeds high-premium languages in CONTENT terms. `byte_matching`
+  # selects how each language's byte budget is set:
+  #   raw               -> exactly bytes_per_language for every language
+  #                        (default; current behaviour; identical file sizes).
+  #   premium_corrected -> bytes_per_language * byte_premium[lang], so every
+  #                        language contributes the same content. Cross-language
+  #                        comparisons REQUIRE this correction (see README
+  #                        "Byte premium"); within-language comparisons do not.
+  byte_matching: raw
+  # measured premiums (bytes[lang] / bytes[en] on NFC-normalized FLORES-200
+  # parallel text); regenerate with eval/byte_premium.py. Consumed only when
+  # byte_matching = premium_corrected. Placeholder 1.0s until milestone 3 runs
+  # the measurement on the full-study corpus.
+  byte_premium_path: data/byte_premiums.yaml
+
 # global batch in sequence positions (tokens/bytes/patches) per optimizer step
 batch_positions: 524288      # 2^19
 

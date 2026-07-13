@@ -1,7 +1,17 @@
-# Raw UTF-8 bytes, no merges. Longer sequences: 4096 bytes ~ 2048 BPE tokens
-# of English (fewer for high-fertility scripts — that is the point).
+# Raw UTF-8 bytes, no merges.
+#
+# Context is matched in BYTES, not positions: seq_len = 8192 ~ 4 x bpe-32k's
+# 2048 tokens, because the byte-balanced sample mix runs ~3.98 UTF-8 bytes per
+# bpe-32k token (18 MB / 4.52 M tokens over the six languages). So this arm
+# sees the same span of source text per sequence as the reference arm, not the
+# same number of positions. High-fertility scripts (Tamil, Chinese) therefore
+# cover fewer source characters per byte-position than English — that is the
+# tax, not a matching artifact. The longer sequence pays more attention FLOPs
+# per position, but budgets use train_exact with THIS seq_len per arm, so the
+# accounting already absorbs it. See ablations/byte_125m_posmatched for the
+# positions-matched (seq_len 2048) control that isolates the confound.
 arm: byte
-seq_len: 4096
+seq_len: 8192
 segmenter:
   type: byte
   vocab_size: 259

@@ -38,7 +38,11 @@ def deep_merge(base: dict, overlay: dict) -> dict:
 
 def load_run_config(path: str | Path) -> dict:
     path = Path(path)
-    configs_root = path.parent.parent if path.parent.name == "runs" else path.parent
+    # includes are relative to the configs root (the dir holding base.yaml).
+    # Run files live one level below it (runs/, ablations/, ...); a file placed
+    # at the root itself is also supported.
+    parent = path.parent
+    configs_root = parent if (parent / "base.yaml").exists() else parent.parent
     raw = load_yaml(path)
     merged: dict = {}
     for inc in raw.pop("include", []):

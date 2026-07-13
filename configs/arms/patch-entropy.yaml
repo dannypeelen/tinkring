@@ -3,7 +3,10 @@
 # FLOP accounting for this arm must additionally charge the entropy model's
 # scoring FLOPs — finalized when the arm lands.
 arm: patch-entropy
-seq_len: 4096          # bytes per sequence before patching
+# byte context matched to the byte arm (8192 bytes ~ 4 x bpe-32k's span),
+# consistent with the byte-not-positions matching policy; the patch count
+# after entropy patching is smaller and scheme-dependent.
+seq_len: 8192          # bytes per sequence before patching
 segmenter:
   type: patch
   vocab_size: 259      # byte-level input vocab

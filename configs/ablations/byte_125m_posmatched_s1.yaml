@@ -1,0 +1,13 @@
+# Ablation (125M only): byte arm with seq_len matched to bpe-32k's
+# POSITIONS (2048) instead of its BYTE context (8192). FLOP-matched to the
+# 125M rung like the main grid. Pairs with runs/byte_125m_s* to quantify
+# how much of the byte-vs-bpe gap is the context-window confound rather
+# than tokenization itself.
+include:
+  - base.yaml
+  - scales/125m.yaml
+  - arms/byte.yaml
+seq_len: 2048
+seed: 1
+run_name: byte_125m_posmatched_s1
+ablation: positions_matched

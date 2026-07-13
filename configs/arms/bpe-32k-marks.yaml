@@ -1,0 +1,12 @@
+# Fifth arm: identical to bpe-32k in every respect (32k vocab, seq 2048)
+# EXCEPT the pre-tokenizer, which is mark-aware ("marks") so abugida scripts
+# keep whole-syllable tokens instead of fragmenting at every combining mark.
+# Isolates the pre-tokenizer's share of the tokenization tax; backbone dims
+# and the rung FLOP budget are arm-independent, so nothing else changes.
+arm: bpe-32k-marks
+seq_len: 2048
+segmenter:
+  type: bpe
+  vocab_size: 32768
+  path: artifacts/segmenters/bpe-32k-marks.json
+  pretokenizer: marks

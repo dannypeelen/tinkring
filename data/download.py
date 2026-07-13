@@ -65,6 +65,24 @@ def _trim_to_bytes(text: str, n_bytes: int) -> str:
     return raw.decode("utf-8", errors="ignore")
 
 
+def per_language_budget(
+    base_bytes: int, lang: str, premiums: dict[str, float] | None
+) -> int:
+    """Byte budget for one language. `raw` matching (premiums=None) returns
+    base_bytes unchanged (every file the same size); `premium_corrected`
+    scales by the language's byte premium so equal *content* is written."""
+    if premiums is None:
+        return base_bytes
+    return round(base_bytes * premiums[lang])
+
+
+def _load_premiums(path: Path) -> dict[str, float]:
+    import yaml
+
+    with open(path, encoding="utf-8") as fh:
+        return yaml.safe_load(fh)["byte_premium"]
+
+
 def download_language(
     lang: str, byte_budget: int, out_path: Path, preset: str = "wikipedia"
 ) -> int:
@@ -106,6 +124,13 @@ def main() -> None:
     ap.add_argument("--languages", nargs="+",
                     default=["en", "de", "tr", "fi", "ta", "zh"])
     ap.add_argument("--preset", choices=SOURCE_PRESETS, default="wikipedia")
+    ap.add_argument("--byte-matching", choices=["raw", "premium_corrected"],
+                    default="raw",
+                    help="raw: same bytes/lang; premium_corrected: scale each "
+                         "language's budget by data.byte_premium (equal content)")
+    ap.add_argument("--byte-premium-path", type=Path,
+                    default=Path("data/byte_premiums.yaml"),
+                    help="premiums for --byte-matching premium_corrected")
     ap.add_argument("--smoke-test", action="store_true",
                     help="1 MB per language into corpora/smoke")
     args = ap.parse_args()
@@ -114,10 +139,16 @@ def main() -> None:
         args.bytes_per_language = 1_000_000
         args.out_dir = Path("corpora/smoke")
 
+    premiums = (
+        _load_premiums(args.byte_premium_path)
+        if args.byte_matching == "premium_corrected" else None
+    )
+
     args.out_dir.mkdir(parents=True, exist_ok=True)
     for lang in args.languages:
         out = args.out_dir / f"{lang}.txt"
-        n = download_language(lang, args.bytes_per_language, out, args.preset)
+        budget = per_language_budget(args.bytes_per_language, lang, premiums)
+        n = download_language(lang, budget, out, args.preset)
         print(f"{lang}: {n:,} bytes -> {out}")
 
 

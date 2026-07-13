@@ -1,0 +1,16 @@
+# Byte premium per language: UTF-8 bytes of parallel content relative to
+# English (bytes[lang] / bytes[en]), measured on NFC-normalized FLORES-200
+# devtest by eval/byte_premium.py. Consumed by data/download.py only when
+# data.byte_matching = premium_corrected (see configs/base.yaml).
+#
+# PLACEHOLDER: all 1.0 until the measurement is run on the full-study corpus
+# in milestone 3. With these values premium_corrected is a no-op (== raw), so
+# the flag is safe to leave until real premiums are filled in. Regenerate:
+#   python -m eval.byte_premium --write-config data/byte_premiums.yaml
+byte_premium:
+  en: 1.0
+  de: 1.0
+  tr: 1.0
+  fi: 1.0
+  ta: 1.0
+  zh: 1.0
